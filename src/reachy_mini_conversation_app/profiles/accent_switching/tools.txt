@@ -1,0 +1,19 @@
+# Tools for accent switching profile
+# These are the tools that will be loaded for this profile
+
+# Core movement tools
+dance
+stop_dance
+play_emotion
+stop_emotion
+move_head
+
+# Vision/interaction tools
+camera
+head_tracking
+
+# Utility
+do_nothing
+
+# Accent switching tool
+accent_switcher

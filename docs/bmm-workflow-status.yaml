@@ -1,0 +1,167 @@
+# Workflow Status - Road Ranger Assistant
+# This tracks progress through BMM methodology Analysis, Planning, and Solutioning phases.
+# Implementation phase is tracked separately in sprint-status.yaml
+
+# STATUS DEFINITIONS:
+# ==================
+# Initial Status (before completion):
+#   - required: Must be completed to progress
+#   - optional: Can be completed but not required
+#   - recommended: Strongly suggested but not required
+#   - conditional: Required only if certain conditions met (e.g., if_has_ui)
+#
+# Completion Status:
+#   - {file-path}: File created/found (e.g., "docs/product-brief.md")
+#   - skipped: Optional/conditional workflow that was skipped
+
+generated: "2025-11-23"
+project: "reachy_mini_conversation_app"
+project_description: "Road Ranger Assistant - desk companion that greets people, remembers faces & names, recognizes Road Ranger logo, and talks truckstop with co-workers"
+selected_track: "bmad-method"
+field_type: "brownfield"
+workflow_path: ".bmad/bmm/workflows/workflow-status/paths/method-brownfield.yaml"
+
+workflow_status:
+  # PREREQUISITE: Documentation (for brownfield without docs)
+  - phase: "prerequisite"
+    name: "Documentation"
+    conditional: "if_undocumented"
+    workflows:
+      - id: "document-project"
+        name: "Document Existing Project"
+        status: "docs/bmm-index.md"
+        completed_date: "2025-11-23"
+        agent: "analyst"
+        command: "/bmad:bmm:workflows:document-project"
+        output: "Comprehensive project documentation"
+        purpose: "Understand existing codebase before planning"
+        note: "Generated: architecture.md, project-overview.md, component-inventory.md, development-guide.md, bmm-index.md"
+        artifacts:
+          - "docs/bmm-index.md"
+          - "docs/architecture.md"
+          - "docs/project-overview.md"
+          - "docs/component-inventory.md"
+          - "docs/development-guide.md"
+          - "docs/project-scan-report.json"
+
+  # PHASE 0: Discovery (Optional)
+  - phase: 0
+    name: "Discovery"
+    workflows:
+      - id: "brainstorm-project"
+        name: "Brainstorm Project"
+        status: "docs/bmm-brainstorming-session-2025-11-23.md"
+        completed_date: "2025-11-23"
+        agent: "analyst"
+        command: "/bmad:bmm:workflows:brainstorm-project"
+        selected: true
+        note: "Technical capabilities for face recognition and logo detection (45+ ideas generated)"
+
+      - id: "research"
+        name: "Domain Research"
+        status: "optional"
+        agent: "analyst"
+        command: "/bmad:bmm:workflows:research"
+        selected: false
+
+      - id: "product-brief"
+        name: "Product Brief"
+        status: "optional"
+        agent: "analyst"
+        command: "/bmad:bmm:workflows:product-brief"
+        selected: false
+
+  # PHASE 1: Planning
+  - phase: 1
+    name: "Planning"
+    workflows:
+      - id: "prd"
+        name: "Product Requirements Document"
+        status: "docs/prd.md"
+        completed_date: "2025-11-23"
+        agent: "pm"
+        command: "/bmad:bmm:workflows:prd"
+        output: "PRD focused on Road Ranger Assistant features/changes"
+        note: "55 FRs covering face recognition, bilingual conversation, logo detection, personalized greetings"
+
+      - id: "validate-prd"
+        name: "Validate PRD"
+        status: "optional"
+        agent: "pm"
+        command: "/bmad:bmm:workflows:validate-prd"
+
+      - id: "create-design"
+        name: "Create UX Design"
+        status: "conditional:if_has_ui"
+        agent: "ux-designer"
+        command: "/bmad:bmm:workflows:create-design"
+        note: "May be needed for Gradio UI modifications"
+
+  # PHASE 2: Solutioning
+  - phase: 2
+    name: "Solutioning"
+    workflows:
+      - id: "create-architecture"
+        name: "Create Architecture"
+        status: "docs/road-ranger-architecture.md"
+        completed_date: "2025-11-23"
+        agent: "architect"
+        command: "/bmad:bmm:workflows:architecture"
+        output: "Complete technical architecture for face recognition, bilingual conversation, logo detection"
+        note: "Brownfield enhancement architecture - extends existing system with minimal changes"
+
+  # PHASE 3: Implementation Planning
+  - phase: 3
+    name: "Solutioning"
+    workflows:
+      - id: "create-architecture"
+        name: "Create Architecture"
+        status: "recommended"
+        agent: "architect"
+        command: "/bmad:bmm:workflows:create-architecture"
+        output: "Integration architecture - solution design for Road Ranger Assistant"
+        note: "HIGHLY RECOMMENDED: Distills existing app context into focused solution design for face recognition, logo detection, and memory systems"
+
+      - id: "create-epics-and-stories"
+        name: "Create Epics and Stories"
+        status: "docs/epics.md"
+        agent: "pm"
+        command: "/bmad:bmm:workflows:create-epics-and-stories"
+        note: "Break down PRD into implementable epics and stories"
+        completed_date: "2025-11-23"
+        artifacts: ["docs/epics.md"]
+        output: "4 epics, 29 stories with detailed acceptance criteria and technical notes"
+
+      - id: "test-design"
+        name: "Test Design"
+        status: "recommended"
+        agent: "tea"
+        command: "/bmad:bmm:workflows:test-design"
+        output: "System-level testability review"
+
+      - id: "validate-architecture"
+        name: "Validate Architecture"
+        status: "optional"
+        agent: "architect"
+        command: "/bmad:bmm:workflows:validate-architecture"
+
+      - id: "implementation-readiness"
+        name: "Implementation Readiness"
+        status: "required"
+        agent: "architect"
+        command: "/bmad:bmm:workflows:implementation-readiness"
+        note: "Validates PRD + UX + Architecture + Epics cohesion before implementation"
+
+  # PHASE 3: Implementation
+  - phase: 3
+    name: "Implementation"
+    workflows:
+      - id: "sprint-planning"
+        name: "Sprint Planning"
+        status: "docs/sprint-artifacts/sprint-status.yaml"
+        agent: "sm"
+        command: "/bmad:bmm:workflows:sprint-planning"
+        note: "Creates sprint plan with stories"
+        completed_date: "2025-11-23"
+        artifacts: ["docs/sprint-artifacts/sprint-status.yaml"]
+        output: "Sprint status tracker for 4 epics, 29 stories"

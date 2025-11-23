@@ -1,0 +1,86 @@
+# generated: 2025-11-23
+# project: reachy_mini_conversation_app
+# project_key: road-ranger-assistant
+# tracking_system: file-system
+# story_location: docs/sprint-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic exists in epic file but not contexted
+#   - contexted: Epic tech context created (required before drafting stories)
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - drafted: Story file created in stories folder
+#   - ready-for-dev: Draft approved and story context created
+#   - in-progress: Developer actively working on implementation
+#   - review: Under SM review (via code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - completed: Retrospective has been done
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epics should be 'contexted' before stories can be 'drafted'
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically drafts next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', SM reviews, then Dev moves to 'done'
+
+generated: 2025-11-23
+project: reachy_mini_conversation_app
+project_key: road-ranger-assistant
+tracking_system: file-system
+story_location: docs/sprint-artifacts
+
+development_status:
+  # Epic 1: Face Recognition Foundation (12 stories)
+  # Goal: Enable face recognition, memory, and interaction history
+  epic-1: contexted
+  1-1-install-face-recognition-dependency: done
+  1-2-create-facememorymanager-class: done
+  1-3-create-unit-tests-for-facememorymanager: done
+  1-4-extend-camera-worker-py-with-recognition-state: backlog
+  1-5-implement-face-recognition-in-camera-worker: backlog
+  1-6-create-recognize-face-tool: backlog
+  1-7-create-remember-face-tool: backlog
+  1-8-extend-tooldependencies-with-facememorymanager: backlog
+  1-9-initialize-recognition-system-in-main-py: backlog
+  1-10-add-recognition-tools-to-tool-registry: backlog
+  1-11-test-face-recognition-end-to-end: backlog
+  1-12-document-face-recognition-usage: backlog
+  epic-1-retrospective: optional
+
+  # Epic 2: Bilingual Conversation (6 stories)
+  # Goal: Enable English/Spanish conversations with language switching
+  epic-2: backlog
+  2-1-add-language-state-to-openai-handler: backlog
+  2-2-create-switch-language-tool: backlog
+  2-3-implement-automatic-language-selection-on-recognition: backlog
+  2-4-create-bilingual-base-prompts: backlog
+  2-5-test-language-switching-end-to-end: backlog
+  2-6-document-bilingual-features: backlog
+  epic-2-retrospective: optional
+
+  # Epic 3: Logo Detection & Brand Awareness (5 stories)
+  # Goal: Enable Road Ranger logo detection and brand enthusiasm
+  epic-3: backlog
+  3-1-add-logo-detection-method-to-visionprocessor: backlog
+  3-2-integrate-logo-detection-into-camera-tool: backlog
+  3-3-update-road-ranger-profile-for-logo-enthusiasm: backlog
+  3-4-test-logo-detection-end-to-end: backlog
+  3-5-document-logo-detection-feature: backlog
+  epic-3-retrospective: optional
+
+  # Epic 4: Road Ranger Profile & Personalization (6 stories)
+  # Goal: Create complete Road Ranger Assistant with personalized greetings
+  epic-4: backlog
+  4-1-create-road-ranger-profile-structure: backlog
+  4-2-write-road-ranger-profile-prompt: backlog
+  4-3-implement-personalized-greeting-logic: backlog
+  4-4-test-road-ranger-profile-end-to-end: backlog
+  4-5-create-road-ranger-assistant-demo-video-scenarios: backlog
+  4-6-final-documentation-and-readme-updates: backlog
+  epic-4-retrospective: optional
