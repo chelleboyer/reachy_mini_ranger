@@ -54,6 +54,7 @@ class ToolDependencies:
     camera_worker: Any | None = None  # CameraWorker for frame buffering
     vision_manager: Any | None = None
     head_wobbler: Any | None = None  # HeadWobbler for audio-reactive motion
+    face_memory: Any | None = None  # FaceMemoryManager for face recognition (Story 1-4)
     motion_duration_s: float = 1.0
 
 

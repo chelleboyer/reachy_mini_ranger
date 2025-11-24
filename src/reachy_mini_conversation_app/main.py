@@ -2,6 +2,7 @@
 
 import os
 import sys
+from pathlib import Path
 from typing import Any, Dict, List
 
 import gradio as gr
@@ -19,6 +20,7 @@ from reachy_mini_conversation_app.console import LocalStream
 from reachy_mini_conversation_app.openai_realtime import OpenaiRealtimeHandler
 from reachy_mini_conversation_app.tools.core_tools import ToolDependencies
 from reachy_mini_conversation_app.audio.head_wobbler import HeadWobbler
+from reachy_mini_conversation_app.memory import FaceMemoryManager
 
 
 def update_chatbot(chatbot: List[Dict[str, Any]], response: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -47,7 +49,16 @@ def main() -> None:
         robot.client.disconnect()
         sys.exit(1)
 
-    camera_worker, _, vision_manager = handle_vision_stuff(args, robot)
+    # Initialize face recognition system (Story 1-4, 1-5)
+    face_memory = None
+    try:
+        db_path = Path("faces.json")
+        face_memory = FaceMemoryManager(db_path=db_path)
+        logger.info(f"Face recognition enabled: {len(face_memory.get_all_people())} people in database")
+    except Exception as e:
+        logger.warning(f"Face recognition not available: {e}")
+
+    camera_worker, _, vision_manager = handle_vision_stuff(args, robot, face_memory)
 
     movement_manager = MovementManager(
         current_robot=robot,
@@ -62,6 +73,7 @@ def main() -> None:
         camera_worker=camera_worker,
         vision_manager=vision_manager,
         head_wobbler=head_wobbler,
+        face_memory=face_memory,
     )
     current_file_path = os.path.dirname(os.path.abspath(__file__))
     logger.debug(f"Current file absolute path: {current_file_path}")

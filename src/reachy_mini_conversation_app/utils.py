@@ -28,11 +28,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def handle_vision_stuff(args: argparse.Namespace, current_robot: ReachyMini) -> Tuple[CameraWorker | None, Any, Any]:
+def handle_vision_stuff(
+    args: argparse.Namespace, 
+    current_robot: ReachyMini,
+    face_memory: Any = None,
+) -> Tuple[CameraWorker | None, Any, Any]:
     """Initialize camera, head tracker, camera worker, and vision manager.
 
     By default, vision is handled by gpt-realtime model when camera tool is used.
     If --local-vision flag is used, a local vision model will process images periodically.
+    
+    Args:
+        args: Command-line arguments
+        current_robot: ReachyMini instance
+        face_memory: Optional FaceMemoryManager for face recognition
     """
     camera_worker = None
     head_tracker = None
@@ -50,8 +59,16 @@ def handle_vision_stuff(args: argparse.Namespace, current_robot: ReachyMini) -> 
 
                 head_tracker = HeadTracker()
 
-        # Initialize camera worker
-        camera_worker = CameraWorker(current_robot, head_tracker)
+        # Initialize camera worker with face recognition (Story 1-4, 1-5)
+        recognition_enabled = face_memory is not None and head_tracker is not None
+        camera_worker = CameraWorker(
+            current_robot, 
+            head_tracker,
+            face_memory=face_memory,
+            recognition_enabled=recognition_enabled,
+        )
+        if recognition_enabled:
+            logging.getLogger(__name__).info("Face recognition enabled in camera worker")
 
         # Initialize vision manager only if local vision is requested
         if args.local_vision:

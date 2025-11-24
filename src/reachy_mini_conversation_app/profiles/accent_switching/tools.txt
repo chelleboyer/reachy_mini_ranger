@@ -10,6 +10,7 @@ move_head
 
 # Vision/interaction tools
 camera
+recognize_face
 head_tracking
 
 # Utility

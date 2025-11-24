@@ -1,15 +1,20 @@
-"""Camera worker thread with frame buffering and face tracking.
+"""Camera worker thread with frame buffering, face tracking, and face recognition.
 
 Ported from main_works.py camera_worker() function to provide:
 - 30Hz+ camera polling with thread-safe frame buffering
-- Face tracking integration with smooth interpolation
+- Face tracking integration with smooth interpolation (YOLO-based)
+- Face recognition with periodic identification attempts (optional)
 - Latest frame always available for tools
+
+The face recognition capability is optional and disabled by default. When enabled,
+the worker periodically attempts to identify faces detected by the YOLO tracker,
+storing the current recognition state for tool queries.
 """
 
 import time
 import logging
 import threading
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -18,15 +23,36 @@ from scipy.spatial.transform import Rotation as R
 from reachy_mini import ReachyMini
 from reachy_mini.utils.interpolation import linear_pose_interpolation
 
+from reachy_mini_conversation_app.memory import FaceMemoryManager, PersonData
+
+try:
+    import face_recognition
+    FACE_RECOGNITION_AVAILABLE = True
+except ImportError:
+    FACE_RECOGNITION_AVAILABLE = False
+    face_recognition = None
 
 logger = logging.getLogger(__name__)
 
 
 class CameraWorker:
-    """Thread-safe camera worker with frame buffering and face tracking."""
+    """Thread-safe camera worker with frame buffering, face tracking, and face recognition."""
 
-    def __init__(self, reachy_mini: ReachyMini, head_tracker: Any = None) -> None:
-        """Initialize."""
+    def __init__(
+        self,
+        reachy_mini: ReachyMini,
+        head_tracker: Any = None,
+        face_memory: Optional[FaceMemoryManager] = None,
+        recognition_enabled: bool = False,
+    ) -> None:
+        """Initialize camera worker.
+        
+        Args:
+            reachy_mini: ReachyMini robot instance
+            head_tracker: Optional head tracker for face tracking
+            face_memory: Optional FaceMemoryManager for face recognition
+            recognition_enabled: Enable face recognition (default: False)
+        """
         self.reachy_mini = reachy_mini
         self.head_tracker = head_tracker
 
@@ -58,6 +84,15 @@ class CameraWorker:
         # Track state changes
         self.previous_head_tracking_state = self.is_head_tracking_enabled
 
+        # Face recognition state (optional, Story 1-4)
+        self.face_memory: Optional[FaceMemoryManager] = face_memory
+        self.recognition_enabled: bool = recognition_enabled
+        self.last_recognition_time: float = 0.0
+        self.recognition_interval: float = 2.0  # seconds between recognition attempts
+        self.current_recognized_person: Optional[PersonData] = None
+        self.recognition_confidence: float = 0.0  # 0.0-1.0 scale
+        self.recognition_lock = threading.Lock()
+
     def get_latest_frame(self) -> NDArray[np.uint8] | None:
         """Get the latest frame (thread-safe)."""
         with self.frame_lock:
@@ -74,10 +109,126 @@ class CameraWorker:
             offsets = self.face_tracking_offsets
             return (offsets[0], offsets[1], offsets[2], offsets[3], offsets[4], offsets[5])
 
+    def get_current_recognition(self) -> Optional[Dict[str, Any]]:
+        """Get current recognition status for tool queries (thread-safe).
+        
+        This method is called by the recognize_face tool to query the current
+        recognition state. It returns a snapshot of the recognition data at
+        the moment of the call.
+        
+        Returns:
+            Dictionary with recognition data if person recognized, None otherwise.
+            
+            Recognition dict includes:
+            - person_id: str - Unique identifier (e.g., "person_001")
+            - name: str - Person's full name
+            - language: str - Language preference ("en" or "es")
+            - confidence: float - Recognition confidence (0.0-1.0)
+            - last_seen: str - ISO 8601 timestamp of last interaction
+            - interaction_count: int - Total number of interactions
+            
+        Example:
+            >>> result = camera_worker.get_current_recognition()
+            >>> if result:
+            >>>     print(f"Recognized {result['name']} with {result['confidence']:.2f} confidence")
+            >>> else:
+            >>>     print("No person recognized")
+        
+        Thread Safety:
+            Uses self.recognition_lock to ensure atomic read of recognition state.
+            Safe to call from any thread (typically called from tool threads).
+        """
+        with self.recognition_lock:
+            if self.current_recognized_person:
+                return {
+                    "person_id": self.current_recognized_person.person_id,
+                    "name": self.current_recognized_person.name,
+                    "language": self.current_recognized_person.language,
+                    "confidence": self.recognition_confidence,
+                    "last_seen": self.current_recognized_person.last_seen,
+                    "interaction_count": self.current_recognized_person.interaction_count,
+                }
+            return None
+
     def set_head_tracking_enabled(self, enabled: bool) -> None:
         """Enable/disable head tracking."""
         self.is_head_tracking_enabled = enabled
         logger.info(f"Head tracking {'enabled' if enabled else 'disabled'}")
+
+    def _perform_recognition(self, frame: NDArray[np.uint8], current_time: float) -> None:
+        """Attempt face recognition on current frame (Story 1-5).
+        
+        This method is called periodically (every ~2s) from the camera worker loop
+        when a face is detected. It extracts face embeddings and attempts to match
+        against the face database.
+        
+        Args:
+            frame: Current camera frame (BGR format)
+            current_time: Current timestamp from time.time()
+        
+        Side Effects:
+            - Updates self.current_recognized_person
+            - Updates self.recognition_confidence
+            - Updates self.last_recognition_time
+            - Calls face_memory.update_interaction() on successful match
+        
+        Thread Safety:
+            Uses self.recognition_lock for state updates.
+        
+        Error Handling:
+            Catches and logs all exceptions. Does not raise.
+        """
+        if not FACE_RECOGNITION_AVAILABLE:
+            logger.warning("face_recognition library not available")
+            return
+        
+        try:
+            logger.debug("Attempting face recognition...")
+            
+            # Convert BGR to RGB and ensure contiguous array
+            rgb_frame = frame[:, :, ::-1].copy()
+            rgb_frame = np.ascontiguousarray(rgb_frame, dtype=np.uint8)
+            
+            # Extract face encoding(s)
+            face_encodings = face_recognition.face_encodings(rgb_frame)
+            
+            if len(face_encodings) == 0:
+                logger.debug("No face encoding extracted")
+                with self.recognition_lock:
+                    self.current_recognized_person = None
+                    self.recognition_confidence = 0.0
+                    self.last_recognition_time = current_time
+                return
+            
+            # Use first detected face
+            encoding = face_encodings[0]
+            
+            # Attempt recognition
+            person = self.face_memory.recognize_face(encoding, threshold=0.6)
+            
+            # Update state
+            with self.recognition_lock:
+                if person:
+                    self.current_recognized_person = person
+                    # Calculate confidence (use 0.85 as default for successful match)
+                    self.recognition_confidence = 0.85
+                    logger.info(f"Recognized {person.name} (confidence: 0.85)")
+                    
+                    # Update interaction history
+                    self.face_memory.update_interaction(person.person_id)
+                else:
+                    logger.debug("No match found in database")
+                    self.current_recognized_person = None
+                    self.recognition_confidence = 0.0
+                
+                self.last_recognition_time = current_time
+        
+        except Exception as e:
+            logger.error(f"Face recognition error: {e}")
+            with self.recognition_lock:
+                self.current_recognized_person = None
+                self.recognition_confidence = 0.0
+                self.last_recognition_time = current_time
 
     def start(self) -> None:
         """Start the camera worker loop in a thread."""
@@ -166,6 +317,12 @@ class CameraWorker:
                                     rotation[1],
                                     rotation[2],  # roll, pitch, yaw
                                 ]
+                            
+                            # Face recognition (Story 1-5)
+                            if self.recognition_enabled and self.face_memory and FACE_RECOGNITION_AVAILABLE:
+                                # Check if enough time has elapsed since last recognition
+                                if current_time - self.last_recognition_time >= self.recognition_interval:
+                                    self._perform_recognition(frame, current_time)
 
                         # No face detected while tracking enabled - set face lost timestamp
                         elif self.last_face_detected_time is None or self.last_face_detected_time == current_time:
